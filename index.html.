@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101815">
+<title>Цундре 4D</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#101815;color:#eef7f0;font-family:system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:flex;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.hide{display:none!important}
+#lobby{align-items:center;justify-content:space-between;background:radial-gradient(circle at 50% 45%,#1d3429,#0d1411 72%)}
+.col{display:flex;flex-direction:column;gap:8px;z-index:2;max-width:34%}
+.card{background:#16221de6;border:1px solid #355446;border-radius:14px;padding:10px 12px}
+.big{font-size:22px;font-weight:800;color:#ffe066}
+.sub{font-size:12px;color:#9fc0ae}
+.center{display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;color:#0e1712;background:#59e38a}
+.btn2{background:#23362d;color:#eef7f0;border:1px solid #3d5f4f}
+.btn:active{transform:scale(.97)}
+#hud{pointer-events:none;flex-direction:column;justify-content:space-between}
+.top{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{pointer-events:auto;background:#0e1612d9;border:1px solid #335244;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700}
+.bot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#joy{pointer-events:auto;width:124px;height:124px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff38;position:relative}
+#knob{width:50px;height:50px;border-radius:50%;background:#6ef29c99;position:absolute;left:35px;top:35px}
+.acts{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#fire{width:108px;height:108px;border-radius:50%;border:3px solid #ffd166;background:#e65136e6;color:#fff;font-size:16px;font-weight:900}
+#shop{flex-direction:column;gap:12px;background:#0e1612f5;z-index:5}
+.shead{display:flex;align-items:center;gap:10px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#place{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#101b16f0;border:2px solid #ffe066;border-radius:16px;padding:12px 20px;text-align:center;z-index:6}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="lobby" class="scr">
+  <div class="col">
+    <div class="card">
+      <div class="sub">Общие трофеи</div>
+      <div class="big" id="totT">0</div>
+      <div class="sub">Цундре: <b id="tsuT">0</b></div>
+    </div>
+    <div class="card sub" id="bufInfo">Купон: x1</div>
+    <button class="btn btn2" id="openShop">Магазин</button>
+  </div>
+
+  <div class="center">
+    <svg width="146" height="196" viewBox="0 0 140 190">
+      <ellipse cx="70" cy="178" rx="38" ry="9" fill="#0006"/>
+      <rect x="44" y="142" width="18" height="34" rx="8" fill="#181b20"/>
+      <rect x="78" y="142" width="18" height="34" rx="8" fill="#181b20"/>
+      <rect x="30" y="76" width="80" height="72" rx="22" fill="#1b1f26" stroke="#363e4b" stroke-width="3"/>
+      <rect x="16" y="84" width="22" height="50" rx="11" fill="#1b1f26"/>
+      <rect x="102" y="84" width="22" height="50" rx="11" fill="#1b1f26"/>
+      <circle cx="27" cy="136" r="9" fill="#59c968"/>
+      <circle cx="113" cy="136" r="9" fill="#59c968"/>
+      <ellipse cx="70" cy="56" rx="34" ry="26" fill="#59c968"/>
+      <circle cx="51" cy="33" r="12" fill="#59c968"/>
+      <circle cx="89" cy="33" r="12" fill="#59c968"/>
+      <circle cx="51" cy="33" r="5" fill="#111"/>
+      <circle cx="89" cy="33" r="5" fill="#111"/>
+      <path d="M54 64 Q70 70 86 64" stroke="#1b3b20" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div style="font-size:20px;font-weight:900">Цундре</div>
+  </div>
+
+  <div class="col" style="align-items:flex-end">
+    <button class="btn" id="play" style="padding:16px 26px;font-size:18px">Играть</button>
+    <button class="btn btn2" id="fsBtn">Полный экран</button>
+  </div>
+</div>
+
+<div id="hud" class="scr hide">
+  <div class="top">
+    <div class="pill">HP <span id="hpV">100</span></div>
+    <div class="pill">Живы <span id="alV">6</span></div>
+    <div class="pill">Убил <span id="klV">0</span></div>
+    <div class="pill">Серия <span id="stV">0</span></div>
+    <div class="pill" id="hidV">Открыт</div>
+    <button class="pill" id="wBtn">W: 0</button>
+    <button class="pill" id="exitBtn">Лобби</button>
+  </div>
+  <div class="bot">
+    <div id="joy"><div id="knob"></div></div>
+    <div class="acts">
+      <div style="display:flex;gap:8px">
+        <button class="pill" id="turnL">◀</button>
+        <button class="pill" id="turnR">▶</button>
+      </div>
+      <button id="fire">ОГОНЬ</button>
+    </div>
+  </div>
+</div>
+
+<div id="shop" class="scr hide">
+  <div class="shead">
+    <button class="btn btn2" id="backShop">←</button>
+    <div style="font-size:19px;font-weight:800">Магазин · <span id="shopT">0</span></div>
+  </div>
+  <div class="grid">
+    <div class="card"><div style="font-weight:800">Купон x2</div><div class="sub">100 трофеев</div><button class="btn" data-m="2" data-c="100" style="margin-top:8px;width:100%">Купить</button></div>
+    <div class="card"><div style="font-weight:800">Купон x3</div><div class="sub">250 трофеев</div><button class="btn" data-m="3" data-c="250" style="margin-top:8px;width:100%">Купить</button></div>
+    <div class="card"><div style="font-weight:800">Купон x5</div><div class="sub">500 трофеев</div><button class="btn" data-m="5" data-c="500" style="margin-top:8px;width:100%">Купить</button></div>
+    <div class="card"><div style="font-weight:800">Ящик 4D</div><div class="sub">1000 · 1% на x50</div><button class="btn" id="boxBtn" style="margin-top:8px;width:100%">Открыть</button></div>
+  </div>
+  <div class="sub" id="shopMsg">Бонус действует на трофеи за убийства.</div>
+</div>
+
+<div id="place" class="hide">
+  <div style="font-size:24px;font-weight:900;color:#ffe066" id="placeTxt">1 место</div>
+  <div class="sub" id="placeSub"></div>
+</div>
+
+<script>
+const K="tsundre4d_v1",cv=document.getElementById("cv"),cx=cv.getContext("2d");
+const st=Object.assign({fighters:{tsundre:0},mult:1,streak:0},JSON.parse(localStorage.getItem(K)||"{}"));
+const total=()=>Object.values(st.fighters).reduce((a,b)=>a+b,0);
+const save=()=>{localStorage.setItem(K,JSON.stringify(st));syncUI()};
+const $=id=>document.getElementById(id);
+
+function syncUI(){
+  $("totT").textContent=total();
+  $("tsuT").textContent=st.fighters.tsundre;
+  $("shopT").textContent=total();
+  $("bufInfo").textContent="Купон: x"+st.mult;
+  $("stV").textContent=st.streak;
+}
+
+const SZ=24,waters=[{x:6,y:6,r:2.3,w:0},{x:17,y:16,r:2.5,w:1}];
+const bushes=[{x:5,y:15,r:1.7},{x:11,y:7,r:1.7},{x:18,y:8,r:1.7},{x:13,y:18,r:1.7},{x:8,y:11,r:1.5}];
+const rocks=[{x:9,y:9,r:1,w:0},{x:15,y:11,r:1,w:1},{x:12,y:14,r:.9,w:0},{x:7,y:18,r:.9,w:1}];
+
+let mode="lobby",pl,npcs=[],pops=[],recoil=0,walk=0,joyX=0,joyY=0,turnDir=0,jid=null,last=0,endTimer=null;
+
+function inBush(x,y){return bushes.some(b=>Math.hypot(x-b.x,y-b.y)<b.r)}
+function inWater(x,y,w){return waters.some(a=>a.w===w&&Math.hypot(x-a.x,y-a.y)<a.r)}
+function blocked(x,y,w){
+  if(x<1||y<1||x>SZ-1||y>SZ-1)return true;
+  return rocks.some(r=>r.w===w&&Math.hypot(x-r.x,y-r.y)<r.r+.35);
+}
+
+function startMatch(){
+  clearTimeout(endTimer);
+  $("place").classList.add("hide");
+  $("lobby").classList.add("hide");
+  $("shop").classList.add("hide");
+  $("hud").classList.remove("hide");
+  mode="play";
+  pl={x:3,y:3,a:.6,hp:100,w:0,kills:0,cd:0};
+  npcs=[
+    {x:19,y:5,hp:60,w:0,cd:.9,a:2.4,hit:0},
+    {x:20,y:12,hp:60,w:1,cd:1.1,a:3.1,hit:0},
+    {x:18,y:20,hp:60,w:0,cd:1.0,a:-2.2,hit:0},
+    {x:9,y:20,hp:60,w:1,cd:1.2,a:-1.2,hit:0},
+    {x:14,y:4,hp:60,w:0,cd:.8,a:2.0,hit:0}
+  ];
+  pops=[];
+}
+
+function finish(placeNum,won){
+  if(mode!=="play")return;
+  mode="end";
+  if(won)st.streak++;else{st.streak=0;st.fighters.tsundre-=5}
+  save();
+  $("placeTxt").textContent=placeNum+" место";
+  $("placeSub").textContent=won?"Победа":"−5 трофеев";
+  $("place").classList.remove("hide");
+  endTimer=setTimeout(()=>{
+    $("place").classList.add("hide");
+    $("hud").classList.add("hide");
+    $("lobby").classList.remove("hide");
+    mode="lobby";
+  },1800);
+}
+
+function shootPlayer(){
+  if(mode!=="play"||pl.cd>0)return;
+  pl.cd=.38;recoil=1;
+  let best=null,bestD=11;
+  for(const n of npcs){
+    if(n.hp<=0||n.w!==pl.w)continue;
+    const dx=n.x-pl.x,dy=n.y-pl.y,d=Math.hypot(dx,dy);
+    if(d>bestD||inBush(n.x,n.y)&&d>2.4)continue;
+    const ang=Math.atan2(Math.sin(Math.atan2(dy,dx)-pl.a),Math.cos(Math.atan2(dy,dx)-pl.a));
+    if(Math.abs(ang)<.24){best=n;bestD=d}
+  }
+  if(best){
+    const dmg=Math.max(12,Math.round(36-bestD*2.1));
+    best.hp-=dmg;best.hit=.22;
+    pops.push({x:best.x,y:best.y,txt:"-"+dmg,t:.7});
+    if(best.hp<=0){
+      npcs=npcs.filter(n=>n.hp>0);
+      pl.kills++;
+      st.fighters.tsundre+=10*st.mult;
+      save();
+      if(!npcs.length)finish(1,true);
+    }
+  }
+}
+
+function step(dt){
+  if(mode!=="play")return;
+  pl.cd=Math.max(0,pl.cd-dt);
+  recoil=Math.max(0,recoil-dt*4.5);
+  pl.a+=turnDir*2.1*dt;
+  const spd=inWater(pl.x,pl.y,pl.w)?2.3:4.2;
+  const fx=Math.cos(pl.a),fy=Math.sin(pl.a),rx=-fy,ry=fx;
+  const mx=(fx*-joyY+rx*joyX)*spd*dt,my=(fy*-joyY+ry*joyX)*spd*dt;
+  if(!blocked(pl.x+mx,pl.y,pl.w))pl.x+=mx;
+  if(!blocked(pl.x,pl.y+my,pl.w))pl.y+=my;
+  if(Math.hypot(joyX,joyY)>.1)walk+=dt*9;
+
+  const pHid=inBush(pl.x,pl.y);
+  $("hidV").textContent=pHid?"В кустах":"Открыт";
+
+  for(const n of [...npcs]){
+    if(n.hp<=0)continue;
+    n.hit=Math.max(0,n.hit-dt);
+    n.cd-=dt;
+    let tgt=null,bestD=99;
+Используйте код с осторожностью.
+if(!pHid&&n.w===pl.w){tgt={x:pl.x,y:pl.y,isP:true};bestD=Math.hypot(pl.x-n.x,pl.y-n.y)}
+for(const o of npcs){
+if(o===n||o.hp<=0||o.w!==n.w)continue;
+const d=Math.hypot(o.x-n.x,o.y-n.y);
+if(inBush(o.x,o.y)&&d>2.4)continue;
+if(d<bestD){bestD=d;tgt=o}
+}
+if(tgt){
+const ang=Math.atan2(tgt.y-n.y,tgt.x-n.x),ns=inWater(n.x,n.y,n.w)?1.4:2.4;
+if(bestD>4.2){
+const nx=n.x+Math.cos(ang)nsdt,ny=n.y+Math.sin(ang)nsdt;
+if(!blocked(nx,n.y,n.w))n.x=nx;
+if(!blocked(n.x,ny,n.w))n.y=ny;
+}
+if(bestD<8.5&&n.cd<=0){
+n.cd=1.25;
+if(tgt.isP){
+pl.hp=Math.max(0,pl.hp-10);
+if(pl.hp<=0)finish(Math.min(5,npcs.length+1),false);
+}else{
+tgt.hp-=10;tgt.hit=.2;
+if(tgt.hp<=0)npcs=npcs.filter(z=>z.hp>0);
+}
+}
+}else{
+n.a+=(Math.random()-.5)*dt;
+const nx=n.x+Math.cos(n.a)1.6dt,ny=n.y+Math.sin(n.a)1.6dt;
+if(!blocked(nx,ny,n.w)){n.x=nx;n.y=ny}else n.a+=1.4;
+}
+}
+pops=pops.filter(p=>(p.t-=dt)>0);
+$("hpV").textContent=pl.hp;
+$("alV").textContent=npcs.length+1;
+$("klV").textContent=pl.kills;
+}
+function draw(){
+const W=cv.width=innerWidthdevicePixelRatio,H=cv.height=innerHeightdevicePixelRatio;
+cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+const w=innerWidth,h=innerHeight,hor=h*.46;
+if(mode==="lobby"){cx.clearRect(0,0,w,h);return}
+cx.fillStyle=pl.w?"#261c42":"#5c8fb8";
+cx.fillRect(0,0,w,hor);
+cx.fillStyle=pl.w?"#24332d":"#3d6e3a";
+cx.fillRect(0,hor,w,h-hor);
+const items=[];
+for(const a of waters)if(a.w===pl.w)items.push({k:"w",x:a.x,y:a.y,r:a.r});
+for(const r of rocks)if(r.w===pl.w)items.push({k:"r",x:r.x,y:r.y,r:r.r});
+for(const b of bushes)items.push({k:"b",x:b.x,y:b.y,r:b.r});
+for(const n of npcs)items.push({k:"n",x:n.x,y:n.y,n});
+for(const p of pops)items.push({k:"p",x:p.x,y:p.y,p});
+items.map(it=>({...it,d:Math.hypot(it.x-pl.x,it.y-pl.y)}))
+.sort((a,b)=>b.d-a.d)
+.forEach(it=>{
+const ang=Math.atan2(Math.sin(Math.atan2(it.y-pl.y,it.x-pl.x)-pl.a),Math.cos(Math.atan2(it.y-pl.y,it.x-pl.x)-pl.a));
+if(Math.abs(ang)>1.05||it.d<.35)return;
+const sx=w/2+(ang/.82)(w/2),sc=Math.min(260,h.65/it.d);
+if(it.k==="w"){
+cx.fillStyle=pl.w?"#45b3d088":"#2f8be699";
+cx.beginPath();cx.ellipse(sx,hor+sc*.42,scit.r.55,sc*.2,0,0,7);cx.fill();
+}else if(it.k==="r"){
+cx.fillStyle=pl.w?"#7c6aa8":"#6d7578";
+cx.fillRect(sx-sc*.45,hor-sc*.35,sc*.9,sc*.75);
+}else if(it.k==="b"){
+cx.fillStyle="#1f4f28cc";
+cx.beginPath();cx.arc(sx,hor+sc*.05,sc*.58,0,7);cx.fill();
+}else if(it.k==="n"){
+const n=it.n;
+if(n.w!==pl.w){cx.globalAlpha=.22}
+cx.fillStyle=n.hit>0?"#ff5e5e":"#d98a4c";
+cx.fillRect(sx-sc*.22,hor-sc*.45,sc*.44,sc*.85);
+cx.fillStyle="#f2d2b6";
+cx.beginPath();cx.arc(sx,hor-sc*.56,sc*.17,0,7);cx.fill();
+cx.fillStyle="#222";
+cx.fillRect(sx+sc*.08,hor-sc*.12,sc*.34,sc*.08);
+cx.fillStyle="#000a";
+cx.fillRect(sx-24,hor-sc*.84,48,6);
+cx.fillStyle="#5ef28f";
+cx.fillRect(sx-24,hor-sc*.84,48*(n.hp/60),6);
+cx.globalAlpha=1;
+}else if(it.k==="p"){
+cx.fillStyle="#ffe066";cx.font="bold 16px sans-serif";cx.textAlign="center";
+cx.fillText(it.p.txt,sx,hor-sc*.9-(.7-it.p.t)*30);
+}
+});
+if(inBush(pl.x,pl.y)){cx.fillStyle="#10361855";cx.fillRect(0,0,w,h)}
+const bob=Math.sin(walk)5,kick=recoil16;
+cx.strokeStyle="#ffffffcc";cx.lineWidth=2;
+cx.beginPath();cx.moveTo(w/2-9,h/2);cx.lineTo(w/2+9,h/2);cx.moveTo(w/2,h/2-9);cx.lineTo(w/2,h/2+9);cx.stroke();
+cx.fillStyle="#1b1f26";
+cx.fillRect(w/2-11,h-138+bob+kick,22,126);
+cx.fillStyle="#6c757d";
+cx.fillRect(w/2-6,h-146+bob+kick,12,24);
+cx.fillStyle="#59c968";
+cx.beginPath();cx.arc(w/2-18,h-48+bob+kick,14,0,7);cx.arc(w/2+18,h-48+bob+kick,14,0,7);cx.fill();
+}
+function loop(t){step(Math.min(.05,(t-last)/1000||0));last=t;draw();requestAnimationFrame(loop)}
+$("play").onclick=startMatch;
+$("exitBtn").onclick=()=>{mode="lobby";$("hud").classList.add("hide");$("lobby").classList.remove("hide")};
+$("wBtn").onclick=()=>{pl.w=pl.w?0:1;$("wBtn").textContent="W: "+pl.w};
+$("fire").onclick=shootPlayer;
+$("fsBtn").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+$("openShop").onclick=()=>{$("lobby").classList.add("hide");$("shop").classList.remove("hide")};
+$("backShop").onclick=()=>{$("shop").classList.add("hide");$("lobby").classList.remove("hide")};
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
+const c=+b.dataset.c,m=+b.dataset.m;
+if(total()<c){$("shopMsg").textContent="Не хватает трофеев.";return}
+st.fighters.tsundre-=c;st.mult=Math.max(st.mult,m);save();
+$("shopMsg").textContent="Активен купон x"+st.mult;
+});
+$("boxBtn").onclick=()=>{
+if(total()<1000){$("shopMsg").textContent="Нужно 1000 трофеев.";return}
+st.fighters.tsundre-=1000;
+const m=Math.random()<.01?50:[2,3,5][Math.floor(Math.random()*3)];
+st.mult=Math.max(st.mult,m);save();
+$("shopMsg").textContent="Из ящика выпал купон x"+m;
+};
+const joy=$("joy"),knob=$("knob");
+const setJoy=(x,y)=>{
+const r=joy.getBoundingClientRect(),dx=x-(r.left+r.width/2),dy=y-(r.top+r.height/2);
+const d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
+joyX=Math.cos(a)(d/38);joyY=Math.sin(a)(d/38);
+knob.style.left=37+joyX38+"px";knob.style.top=37+joyY38+"px";
+};
+joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);setJoy(e.clientX,e.clientY)};
+joy.onpointermove=e=>{if(e.pointerId===jid)setJoy(e.clientX,e.clientY)};
+joy.onpointerup=joy.onpointercancel=()=>{jid=null;joyX=joyY=0;knob.style.left="37px";knob.style.top="37px"};
+$("turnL").onpointerdown=()=>turnDir=-1;
+$("turnR").onpointerdown=()=>turnDir=1;
+$("turnL").onpointerup=$("turnR").onpointerup=$("turnL").onpointercancel=$("turnR").onpointercancel=()=>turnDir=0;
+syncUI();
+requestAnimationFrame(loop)
